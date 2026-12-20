@@ -1,22 +1,36 @@
 /*
  * Application bootstrap.
  *
- * spapp (js/lib/jquery.spapp.js) turns every <section> inside <main id="spapp"> into a page.
- * The URL hash decides which page is shown (#shop, #cart, ...). The HTML of a page is loaded
- * from views/ the first time it is opened, so navigation happens WITHOUT reloading the page.
- *
- * No backend calls yet. AJAX calls to the REST API are added in Milestone 4,
- * and moved into separate service files in Milestone 5.
+ * spapp shows one <section> per URL hash (#shop, #cart...). For every view we register an
+ * onReady callback: it runs EVERY time the view is shown and loads fresh data with AJAX.
  */
 $(document).ready(function () {
   const DEFAULT_VIEW = "home";
+  const GUEST_VIEWS = ["login", "register"];              // logged-in users are sent home
+  const AUTH_VIEWS = ["checkout", "profile", "orders"];   // need a login
+  const ADMIN_VIEWS = ["admin"];                          // admins only
 
-  // Browser tab title for each view (section id -> title)
+  // view id -> page object with an init() function
+  const PAGES = {
+    home: HomePage,
+    shop: ShopPage,
+    product: ProductPage,
+    cart: CartPage,
+    checkout: CheckoutPage,
+    login: LoginPage,
+    register: RegisterPage,
+    profile: ProfilePage,
+    orders: OrdersPage,
+    admin: AdminPage
+  };
+
   const TITLES = {
     home: "Home", shop: "Shop", product: "Product", cart: "Cart", checkout: "Checkout",
     login: "Log in", register: "Register", profile: "Profile", orders: "My Orders",
     admin: "Admin", error_404: "Page not found"
   };
+
+  toastr.options = { positionClass: "toast-bottom-right", timeOut: 3500 };
 
   const app = $.spapp({
     templateDir: "./views/",
@@ -24,46 +38,84 @@ $(document).ready(function () {
     pageNotFound: "error_404"
   });
 
-  // Runs every time the URL hash changes (and once on first load)
-  function onViewChange() {
-    const view = location.hash.slice(1) || DEFAULT_VIEW;
+  function currentView() {
+    return location.hash.slice(1) || DEFAULT_VIEW;
+  }
 
-    // 1. highlight the active link in the navbar
-    $(".navbar .nav-link")
-      .removeClass("active")
-      .filter('[data-page="' + view + '"]')
-      .addClass("active");
+  /** Is the current user allowed to open this view? If not, send them somewhere else. */
+  function canOpen(view) {
+    if (GUEST_VIEWS.includes(view) && Auth.isLoggedIn()) {
+      window.location.hash = "#home";
+      return false;
+    }
+    if ((AUTH_VIEWS.includes(view) || ADMIN_VIEWS.includes(view)) && !Auth.isLoggedIn()) {
+      toastr.warning("Please log in first.");
+      window.location.hash = "#login";
+      return false;
+    }
+    if (ADMIN_VIEWS.includes(view) && !Auth.isAdmin()) {
+      toastr.error("This page is only available to administrators.");
+      window.location.hash = "#home";
+      return false;
+    }
+    return true;
+  }
 
-    // 2. page title in the browser tab
+  Object.keys(PAGES).forEach(function (view) {
+    app.route({
+      view: view,
+      onReady: function () {
+        if (canOpen(view)) PAGES[view].init();
+      }
+    });
+  });
+
+  /** Navbar, role classes and page title: depend on the view and on the logged-in user. */
+  function updateLayout() {
+    const view = currentView();
+    const user = Auth.getUser();
+
+    $("body")
+      .toggleClass("logged-in", user !== null)
+      .toggleClass("role-admin", user !== null && user.role === Constants.ADMIN_ROLE)
+      .toggleClass("role-customer", user !== null && user.role === Constants.CUSTOMER_ROLE);
+
+    if (user) {
+      $("#navUserName").text(user.first_name);
+      $("#navUserRole").text(user.email + " (" + user.role + ")");
+    }
+
+    $(".navbar .nav-link").removeClass("active").filter('[data-page="' + view + '"]').addClass("active");
     document.title = (TITLES[view] || "Tracksuit Couture") + " | Tracksuit Couture";
 
-    // 3. close the mobile menu after a link was clicked
     const menu = document.getElementById("mainNav");
     if (menu.classList.contains("show")) {
       bootstrap.Collapse.getOrCreateInstance(menu).hide();
     }
-
-    // 4. sections are anchors, so the browser would jump down to them; start at the top instead
-    window.scrollTo(0, 0);
+    window.scrollTo(0, 0); // sections are anchors; start at the top instead of jumping down
+    Cart.updateBadge();
   }
 
-  window.addEventListener("hashchange", onViewChange);
-  onViewChange();
+  window.addEventListener("hashchange", updateLayout);
+  $(document).on("auth:changed", updateLayout);
 
-  // ---------- Static page behaviour ----------
-  // Event delegation ($(document).on): the views are loaded later by spapp,
-  // so the handlers are attached to the document and work for elements added afterwards.
-
-  // Product page: clicking a size button marks it as selected
-  $(document).on("click", ".tc-size", function () {
-    $(".tc-size").removeClass("active");
-    $(this).addClass("active");
+  // Currency picker (external API): re-open the current page so all prices are shown again
+  $("#currencySelect").on("change", function () {
+    Currency.select($(this).val());
+  });
+  $(document).on("currency:changed", function () {
+    const view = currentView();
+    if (PAGES[view] && canOpen(view)) PAGES[view].init();
   });
 
-  // Static forms: stop the browser from reloading the page on submit
-  $(document).on("submit", "#spapp form", function (e) {
+  $("#logoutLink").on("click", function (e) {
     e.preventDefault();
+    Auth.logout();
   });
 
-  app.run();
+  updateLayout();
+  // Load the exchange rates first, so the first page already shows the right prices
+  Currency.load(function () {
+    app.run();
+  });
 });
