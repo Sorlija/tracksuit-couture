@@ -52,4 +52,26 @@
 2. **What was wrong:** The AI put all OpenAPI `#[OA\Schema]` attributes on one class. swagger-php only reads one schema per class, so all 21 schemas were missing from the generated spec, and every `$ref` to them was broken.
    **How I noticed:** Validating `openapi.json` failed with a missing `components/schemas` error, even though all 40 endpoints were listed.
    **How I fixed it:** Moved each schema to its own empty class in `backend/openapi/Schemas.php`. The spec now validates.
- 
+
+## Milestone 4: Authentication, authorization, middleware, logging and connected frontend
+
+### Tools used
+- **Claude (Opus 5.5, claude.ai)**: generated the JWT authentication (`AuthService`, `/auth/*` routes), the four middleware classes (`AuthMiddleware`, `RoleMiddleware`, `RequestLogMiddleware`, `ErrorMiddleware`), the access rules in every route file, the Swagger security scheme, `server.php`, and the whole connected frontend (`config.js`, `auth.js`, `rest-client.js`, `utils.js`, `currency.js`, `cart.js`, one page script per view, role-based navbar). It followed the structure of the course example repository (weeks 8 and 10).
+- Claude also wrote and ran an API access-control test (60 checks as guest, customer and admin) and a browser test that clicks through the whole application (70 checks).
+- I ran the application locally, logged in with each test account, and checked the info and error logs.
+
+### Most important prompts
+1. "Do Milestone 4: JWT register/login, AuthMiddleware and RoleMiddleware registered in FlightPHP, request logging and error handling middleware, info and error logs as in the requirements, and connect the whole frontend to the API with role-based UI. Follow the course example repository."
+2. "Customers should only see and change their own orders and reviews; admins can manage everything, including order items."
+
+### Cases where the AI was wrong or produced poor code
+<!-- Required: at least 2 real cases. The two below happened while generating this milestone; replace or add your own if you find others. -->
+
+1. **What was wrong:** In "My orders", the first version opened the "Are you sure?" dialog on top of the still-open order details modal. Bootstrap does not support two modals open at the same time, so the backdrop and focus could break.
+   **How I noticed:** While reviewing the cancel flow in `orders-page.js`.
+   **How I fixed it:** The order modal is now closed first, and only then the confirm dialog opens (`Utils.hideModal(...)` before `Utils.confirm(...)`).
+
+2. **What was wrong:** The request log first wrote the full URL including the query string (e.g. `GET /products?active=1`) instead of the route, which does not match the log format in the requirements and makes the log harder to read.
+   **How I noticed:** Reading `info.log` after the first test run.
+   **How I fixed it:** `RequestLogMiddleware` and `ErrorMiddleware` now log only the path with `parse_url($request->url, PHP_URL_PATH)`.
+
