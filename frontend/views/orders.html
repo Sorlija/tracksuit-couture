@@ -1,17 +1,36 @@
-<!-- MY ORDERS (customer) -->
+<!-- MY ORDERS (customer: own orders only, enforced by the backend) -->
 <section class="container py-5">
   <h1 class="mb-4">My orders</h1>
   <div class="card border-0">
     <div class="table-responsive">
       <table class="table align-middle mb-0">
-        <thead><tr><th>Order</th><th>Date</th><th>Items</th><th>Status</th><th class="text-end">Total</th></tr></thead>
-        <tbody>
-          <tr><td>#1042</td><td>14.11.2026</td><td>2</td><td><span class="badge text-bg-warning">Processing</span></td><td class="text-end">508.00 BAM</td></tr>
-          <tr><td>#1031</td><td>02.11.2026</td><td>1</td><td><span class="badge text-bg-info">Shipped</span></td><td class="text-end">199.00 BAM</td></tr>
-          <tr><td>#1007</td><td>18.10.2026</td><td>1</td><td><span class="badge text-bg-success">Delivered</span></td><td class="text-end">229.00 BAM</td></tr>
-          <tr><td>#0998</td><td>09.10.2026</td><td>3</td><td><span class="badge text-bg-secondary">Cancelled</span></td><td class="text-end">657.00 BAM</td></tr>
-        </tbody>
+        <thead><tr><th>Order</th><th>Date</th><th>Items</th><th>Status</th><th class="text-end">Total</th><th></th></tr></thead>
+        <tbody id="orders-body"></tbody>
       </table>
     </div>
   </div>
 </section>
+
+<!-- Order details -->
+<div class="modal fade" id="my-order-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Order <span id="my-order-number"></span> <span id="my-order-status"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-secondary small mb-2" id="my-order-info"></p>
+        <table class="table align-middle">
+          <thead><tr><th>Product</th><th>Size</th><th>Colour</th><th>Qty</th><th class="text-end">Price</th></tr></thead>
+          <tbody id="my-order-items"></tbody>
+        </table>
+        <div class="text-end fw-bold fs-5" id="my-order-total"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-danger" id="my-order-cancel">Cancel order</button>
+        <button type="button" class="btn btn-dark" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
