@@ -250,3 +250,44 @@ class CurrencyRatesSchema
 class CurrencyConversionSchema
 {
 }
+
+#[OA\Schema(schema: 'LoginInput', required: ['email', 'password'], properties: [
+    new OA\Property(property: 'email', type: 'string', example: 'admin@tracksuitcouture.ba'),
+    new OA\Property(property: 'password', type: 'string', example: 'Admin123!'),
+])]
+class LoginInputSchema
+{
+}
+
+#[OA\Schema(schema: 'RegisterInput', required: ['first_name', 'last_name', 'email', 'password'], properties: [
+    new OA\Property(property: 'first_name', type: 'string', example: 'Amina'),
+    new OA\Property(property: 'last_name', type: 'string', example: 'Hodžić'),
+    new OA\Property(property: 'email', type: 'string', example: 'amina@example.com'),
+    new OA\Property(property: 'password', type: 'string', description: 'At least 8 characters', example: 'Secret123!'),
+    new OA\Property(property: 'password_confirm', type: 'string', example: 'Secret123!'),
+])]
+class RegisterInputSchema
+{
+}
+
+#[OA\Schema(schema: 'ProfileInput', description: 'Every field is optional. Email and role cannot be changed here.', properties: [
+    new OA\Property(property: 'first_name', type: 'string', example: 'Amar'),
+    new OA\Property(property: 'last_name', type: 'string', example: 'Hadžić'),
+    new OA\Property(property: 'phone', type: 'string', example: '+387 61 111 111'),
+    new OA\Property(property: 'address', type: 'string', example: 'Zmaja od Bosne 12'),
+    new OA\Property(property: 'city', type: 'string', example: 'Sarajevo'),
+    new OA\Property(property: 'preferred_currency', type: 'string', enum: ['BAM', 'EUR', 'USD', 'GBP'], example: 'EUR'),
+    new OA\Property(property: 'password', type: 'string', description: 'New password (optional)'),
+    new OA\Property(property: 'password_confirm', type: 'string'),
+])]
+class ProfileInputSchema
+{
+}
+
+#[OA\Schema(schema: 'AuthResponse', properties: [
+    new OA\Property(property: 'user', ref: '#/components/schemas/User'),
+    new OA\Property(property: 'token', type: 'string', description: 'JWT. Send it as "Authorization: Bearer <token>"', example: 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...'),
+])]
+class AuthResponseSchema
+{
+}

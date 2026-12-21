@@ -12,9 +12,11 @@ use OpenApi\Attributes as OA;
 #[OA\Info(
     version: '1.0.0',
     title: 'Tracksuit Couture API',
-    description: 'REST API for the Tracksuit Couture online store. All prices are in BAM. Authentication (JWT) is added in Milestone 4.'
+    description: 'REST API for the Tracksuit Couture online store. All prices are in BAM. Protected endpoints need a JWT: log in with POST /auth/login, copy the token, click Authorize and paste it. Test accounts: admin@tracksuitcouture.ba / Admin123! and amar@example.com / Customer123!'
 )]
-#[OA\Tag(name: 'Users')]
+#[OA\SecurityScheme(securityScheme: 'bearerAuth', type: 'http', scheme: 'bearer', bearerFormat: 'JWT')]
+#[OA\Tag(name: 'Auth', description: 'Register, log in and manage your own profile')]
+#[OA\Tag(name: 'Users', description: 'Admin only')]
 #[OA\Tag(name: 'Categories')]
 #[OA\Tag(name: 'Products')]
 #[OA\Tag(name: 'Variants', description: 'Sizes and colours of a product, each with its own stock')]
@@ -29,6 +31,10 @@ use OpenApi\Attributes as OA;
 #[OA\Response(response: 'NotFound', description: 'The resource does not exist',
     content: new OA\JsonContent(ref: '#/components/schemas/Error'))]
 #[OA\Response(response: 'ServerError', description: 'Unexpected server error (details are only in the error log)',
+    content: new OA\JsonContent(ref: '#/components/schemas/Error'))]
+#[OA\Response(response: 'Unauthorized', description: 'Missing, invalid or expired token',
+    content: new OA\JsonContent(ref: '#/components/schemas/Error'))]
+#[OA\Response(response: 'Forbidden', description: 'Logged in, but not allowed (wrong role or not your data)',
     content: new OA\JsonContent(ref: '#/components/schemas/Error'))]
 #[OA\Response(response: 'Deleted', description: 'Deleted',
     content: new OA\JsonContent(ref: '#/components/schemas/Message'))]

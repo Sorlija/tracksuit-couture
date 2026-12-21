@@ -1,9 +1,9 @@
-# Secrets (real config is never committed, config.example.php is)
-backend/config/config.example.php
+backend/config/config.php
 
 # Logs
 backend/logs/*
 !backend/logs/.gitkeep
+!backend/logs/.htaccess
 
 # Composer dependencies
 vendor/

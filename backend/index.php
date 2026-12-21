@@ -4,7 +4,9 @@
  * Entry point of the REST API. Every request is sent here (see .htaccess),
  * and FlightPHP sends it to the matching route.
  *
- * Request flow:  route (routes/*.php) -> service (services/*.php) -> DAO (dao/*.php) -> MySQL
+ * Request flow:
+ *   request -> RequestLogMiddleware -> [AuthMiddleware -> RoleMiddleware] -> route -> service -> DAO -> MySQL
+ *   any exception on the way -> ErrorMiddleware -> JSON error response (+ logs/error.log)
  */
 
 // PHP built-in server (php -S): let it serve real files like swagger/index.html directly
@@ -27,6 +29,13 @@ require_once __DIR__ . '/utils/Config.php';
 require_once __DIR__ . '/utils/ApiException.php';
 require_once __DIR__ . '/utils/Logger.php';
 require_once __DIR__ . '/utils/Http.php';
+require_once __DIR__ . '/utils/Roles.php';
+require_once __DIR__ . '/utils/CurrentUser.php';
+
+require_once __DIR__ . '/middleware/AuthMiddleware.php';
+require_once __DIR__ . '/middleware/RoleMiddleware.php';
+require_once __DIR__ . '/middleware/RequestLogMiddleware.php';
+require_once __DIR__ . '/middleware/ErrorMiddleware.php';
 
 require_once __DIR__ . '/services/UserService.php';
 require_once __DIR__ . '/services/CategoryService.php';
@@ -36,6 +45,7 @@ require_once __DIR__ . '/services/OrderService.php';
 require_once __DIR__ . '/services/OrderItemService.php';
 require_once __DIR__ . '/services/ReviewService.php';
 require_once __DIR__ . '/services/CurrencyService.php';
+require_once __DIR__ . '/services/AuthService.php';
 
 // ---------- Services ----------
 // Flight::productService() returns one shared ProductService for the whole request
@@ -47,6 +57,20 @@ Flight::register('orderService', 'OrderService');
 Flight::register('orderItemService', 'OrderItemService');
 Flight::register('reviewService', 'ReviewService');
 Flight::register('currencyService', 'CurrencyService');
+Flight::register('authService', 'AuthService');
+
+// ---------- Global middleware ----------
+// 1. Request logging: every request -> logs/info.log
+Flight::before('start', [new RequestLogMiddleware(), 'before']);
+
+// 2. Error handling: every unhandled exception -> JSON response (+ logs/error.log)
+$errorMiddleware = new ErrorMiddleware();
+Flight::map('error', [$errorMiddleware, 'handle']);
+Flight::map('notFound', [$errorMiddleware, 'notFound']);
+Flight::map('methodNotFound', [$errorMiddleware, 'methodNotFound']);
+
+// 3. Authentication (AuthMiddleware) and authorization (RoleMiddleware) are registered
+//    on groups of routes inside the route files: public, logged-in, admin only.
 
 // ---------- CORS ----------
 // Lets the frontend call the API when it runs on another port/domain (e.g. php -S during development)
@@ -63,42 +87,8 @@ Flight::before('start', function () {
     }
 });
 
-// ---------- Error handling ----------
-// ApiException (thrown by services) -> its own status code (400, 404, 503...) and message.
-// Anything else -> 500 with a general message. The real error only goes to logs/error.log,
-// so stack traces, SQL and file paths are never shown to the client.
-Flight::map('error', function (Throwable $e) {
-    $request = Flight::request();
-
-    if ($e instanceof ApiException) {
-        $status = $e->getStatusCode();
-        $body = ['error' => $e->getMessage()];
-        if (!empty($e->getDetails())) {
-            $body['details'] = $e->getDetails();
-        }
-    } else {
-        $status = 500;
-        $body = ['error' => 'Something went wrong on the server. Please try again later.'];
-        Logger::error(sprintf(
-            '%s %s 500 %s: %s (%s:%d)',
-            $request->method, $request->url, get_class($e), $e->getMessage(), basename($e->getFile()), $e->getLine()
-        ));
-    }
-
-    Flight::response()->clearBody();
-    Flight::jsonHalt($body, $status);
-});
-
-Flight::map('notFound', function () {
-    Flight::jsonHalt(['error' => 'Endpoint not found'], 404);
-});
-
-Flight::map('methodNotFound', function ($route) {
-    Flight::response()->header('Allow', implode(', ', $route->methods));
-    Flight::jsonHalt(['error' => 'Method not allowed. Allowed: ' . implode(', ', $route->methods)], 405);
-});
-
 // ---------- Routes ----------
+require_once __DIR__ . '/routes/auth_routes.php';
 require_once __DIR__ . '/routes/user_routes.php';
 require_once __DIR__ . '/routes/category_routes.php';
 require_once __DIR__ . '/routes/product_routes.php';

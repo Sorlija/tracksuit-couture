@@ -1,14 +1,22 @@
-<!-- PROFILE -->
+<!-- PROFILE (GET/PUT /auth/me) -->
 <section class="container py-5">
   <h1 class="mb-4">My profile</h1>
   <div class="row g-4">
     <div class="col-lg-4">
       <div class="card border-0 p-4 text-center">
         <div class="mx-auto mb-3 rounded-circle bg-dark text-white d-flex align-items-center justify-content-center" style="width:80px;height:80px">
-          <span class="fs-3 tc-display">AH</span>
+          <span class="fs-3 tc-display" id="profile-initials"></span>
         </div>
-        <h5 class="mb-0">Amina H.</h5>
-        <small class="text-secondary">Customer since 2026</small>
+        <h5 class="mb-0" id="profile-name"></h5>
+        <small class="text-secondary" id="profile-email"></small>
+        <div class="mt-2"><span class="badge text-bg-dark" id="profile-role"></span></div>
+        <small class="text-secondary mt-2" id="profile-since"></small>
+        <hr>
+        <!-- Personal stats from the user's own orders -->
+        <div class="row text-center">
+          <div class="col"><div class="fs-4 fw-bold" id="profile-order-count">-</div><small class="text-secondary">Orders</small></div>
+          <div class="col"><div class="fs-5 fw-bold" id="profile-spent">-</div><small class="text-secondary">Spent</small></div>
+        </div>
         <a href="#orders" class="btn btn-outline-dark btn-sm mt-3">View my orders</a>
       </div>
     </div>
@@ -16,17 +24,24 @@
     <div class="col-lg-8">
       <div class="card border-0 p-4">
         <h5 class="fw-bold mb-3">Personal details</h5>
-        <form>
+        <form id="profile-form">
           <div class="row g-3">
-            <div class="col-sm-6"><label class="form-label" for="pFirst">First name</label><input id="pFirst" class="form-control" value="Amina"></div>
-            <div class="col-sm-6"><label class="form-label" for="pLast">Last name</label><input id="pLast" class="form-control" value="Hodžić"></div>
-            <div class="col-sm-6"><label class="form-label" for="pEmail">Email</label><input type="email" id="pEmail" class="form-control" value="amina@example.com"></div>
-            <div class="col-sm-6"><label class="form-label" for="pPhone">Phone</label><input id="pPhone" class="form-control" value="+387 61 000 000"></div>
-            <div class="col-12"><label class="form-label" for="pAddress">Address</label><input id="pAddress" class="form-control" value="Zmaja od Bosne 1"></div>
-            <div class="col-sm-6"><label class="form-label" for="pCity">City</label><input id="pCity" class="form-control" value="Sarajevo"></div>
+            <div class="col-sm-6"><label class="form-label" for="pFirst">First name</label><input id="pFirst" name="first_name" class="form-control" maxlength="50" required></div>
+            <div class="col-sm-6"><label class="form-label" for="pLast">Last name</label><input id="pLast" name="last_name" class="form-control" maxlength="50" required></div>
+            <div class="col-sm-6"><label class="form-label" for="pEmail">Email</label><input type="email" id="pEmail" name="email" class="form-control" disabled>
+              <div class="form-text">Email cannot be changed.</div></div>
+            <div class="col-sm-6"><label class="form-label" for="pPhone">Phone</label><input id="pPhone" name="phone" class="form-control" maxlength="30"></div>
+            <div class="col-12"><label class="form-label" for="pAddress">Address</label><input id="pAddress" name="address" class="form-control" maxlength="150"></div>
+            <div class="col-sm-6"><label class="form-label" for="pCity">City</label><input id="pCity" name="city" class="form-control" maxlength="60"></div>
             <div class="col-sm-6"><label class="form-label" for="pCurrency">Preferred currency</label>
-              <select id="pCurrency" class="form-select"><option>BAM</option><option>EUR</option><option>USD</option><option>GBP</option></select>
+              <select id="pCurrency" name="preferred_currency" class="form-select"><option>BAM</option><option>EUR</option><option>USD</option><option>GBP</option></select>
             </div>
+          </div>
+
+          <h6 class="fw-bold mt-4">Change password <small class="text-secondary fw-normal">(leave empty to keep the current one)</small></h6>
+          <div class="row g-3">
+            <div class="col-sm-6"><input type="password" name="password" class="form-control" minlength="8" placeholder="New password" aria-label="New password"></div>
+            <div class="col-sm-6"><input type="password" name="password_confirm" class="form-control" minlength="8" placeholder="Repeat new password" aria-label="Repeat new password"></div>
           </div>
           <button type="submit" class="btn btn-gold mt-4">Save changes</button>
         </form>
